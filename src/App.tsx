@@ -6,20 +6,36 @@ export default function App() {
   const [paymentStatus, setPaymentStatus] = useState<string | null>(null);
 
   async function handleGreet() {
-    const { data, error } = await supabase.functions.invoke('hello-world');
-    if (error) {
-      setGreeting(`Error: ${error.message}`);
+    const session = (await supabase.auth.getSession()).data.session;
+    const response = await fetch('/api/hello-world', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
+      },
+      body: JSON.stringify({}),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      setGreeting(`Error: ${data?.message ?? response.statusText}`);
     } else {
       setGreeting(data?.message ?? 'No message');
     }
   }
 
   async function handlePayment() {
-    const { data, error } = await supabase.functions.invoke('process-payment', {
-      body: { amount: 1000, currency: 'usd' },
+    const session = (await supabase.auth.getSession()).data.session;
+    const response = await fetch('/api/process-payment', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
+      },
+      body: JSON.stringify({ amount: 1000, currency: 'usd' }),
     });
-    if (error) {
-      setPaymentStatus(`Error: ${error.message}`);
+    const data = await response.json();
+    if (!response.ok) {
+      setPaymentStatus(`Error: ${data?.message ?? response.statusText}`);
     } else {
       setPaymentStatus(data?.status ?? 'unknown');
     }
